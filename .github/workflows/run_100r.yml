@@ -1,0 +1,32 @@
+name: Fawakih 100R Lab
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '0 */5 * * *'
+
+concurrency:
+  group: fawakih-100r-lab
+  cancel-in-progress: true
+
+permissions:
+  actions: write
+
+jobs:
+  run-bot-100r:
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install -r requirements.txt
+      - run: timeout 18000 python -u bot_100r.py || true
+      - if: always()
+        run: |
+          curl -s -X POST \
+            -H "Authorization: Bearer ${{ secrets.GITHUB_TOKEN }}" \
+            -H "Accept: application/vnd.github+json" \
+            https://api.github.com/repos/${{ github.repository }}/actions/workflows/run_100r.yml/dispatches \
+            -d '{"ref":"main"}'
