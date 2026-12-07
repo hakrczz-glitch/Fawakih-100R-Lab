@@ -136,7 +136,10 @@ def detect_juhfala_and_regime(newest_first):
             "regime_name": "بداية الرصد",
             "regime_desc": "تجميع الجولات الأولى في الذاكرة المستقلة",
             "recommended_slots": 4,
-            "advice": "بداية الرصد — التزم بـ 4 خانات متوازنة."
+            "advice": "بداية الرصد — التزم بـ 4 خانات متوازنة.",
+            "drought_5x": False,
+            "is_ping_pong": False,
+            "post_high_trap": False
         }
 
     ids = [x["fruit_id"] for x in newest_first]
