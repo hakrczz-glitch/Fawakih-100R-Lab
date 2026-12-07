@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>fawakihAI — مختبر الـ 100 جولة ورادار الجحفلة</title>
+  <style>
+    :root {
+      --bg: #0b0f17;
+      --card: #131a26;
+      --border: #1f2a3d;
+      --gold: #f5b942;
+      --green: #10b981;
+      --red: #ef4444;
+      --amber: #f59e0b;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding: 14px; }
+    .wrap { max-width: 720px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
+    .header { display: flex; justify-content: space-between; align-items: center; background: var(--card); border: 1px solid var(--border); padding: 14px; border-radius: 14px; }
+    .title { font-size: 18px; font-weight: 800; color: var(--gold); }
+    .badge { padding: 5px 11px; border-radius: 999px; font-size: 12px; font-weight: 700; background: rgba(16,185,129,.15); color: var(--green); border: 1px solid rgba(16,185,129,.35); }
+    .badge.err { background: rgba(239,68,68,.15); color: var(--red); border-color: rgba(239,68,68,.35); }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 14px; }
+    .card-title { font-size: 13px; color: var(--muted); margin-bottom: 10px; display: flex; justify-content: space-between; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .stat-box { background: #0e141f; border: 1px solid var(--border); border-radius: 12px; padding: 12px; text-align: center; }
+    .stat-val { font-size: 22px; font-weight: 800; color: var(--gold); margin-top: 4px; }
+    .bar-bg { width: 100%; height: 8px; background: #1e293b; border-radius: 999px; overflow: hidden; margin-top: 8px; }
+    .bar-fill { height: 100%; background: linear-gradient(90deg, #f59e0b, #10b981); width: 0%; transition: width .4s; }
+    .radar-box { border-right: 4px solid var(--green); background: #0e141f; padding: 12px; border-radius: 10px; }
+    .radar-box.caution { border-color: var(--amber); }
+    .radar-box.trap { border-color: var(--red); }
+    .slots { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+    .slot-chip { background: rgba(245,185,66,.14); border: 1px solid var(--gold); color: var(--gold); padding: 7px 12px; border-radius: 10px; font-weight: 700; font-size: 14px; }
+    .fruits-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+    .f-item { background: #0e141f; border: 1px solid var(--border); border-radius: 10px; padding: 8px; text-align: center; }
+    .f-item.active { border-color: var(--gold); box-shadow: 0 0 12px rgba(245,185,66,.2); }
+    .hist-strip { display: flex; flex-wrap: wrap; gap: 6px; max-height: 150px; overflow-y: auto; }
+    .h-pill { background: #0e141f; border: 1px solid var(--border); border-radius: 8px; padding: 4px 8px; font-size: 12px; }
+    .logs { background: #070a10; border: 1px solid var(--border); border-radius: 10px; padding: 10px; font-family: monospace; font-size: 11px; color: #94a3b8; max-height: 130px; overflow-y: auto; direction: ltr; text-align: left; }
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <div class="header">
+    <div>
+      <div class="title">fawakihAI — مختبر 100 جولة</div>
+      <div style="font-size:11px;color:var(--muted)">نسخة معزولة 100% عن الموقع الأساسي</div>
+    </div>
+    <div class="badge" id="statusBadge">بانتظار تشغيل البوت...</div>
+  </div>
+
+  <div id="errBanner" class="card" style="display:none;border-color:var(--red);color:#fca5a5;font-size:13px;"></div>
+
+  <div class="grid-2">
+    <div class="stat-box">
+      <div style="font-size:12px;color:var(--muted)">الجولة الحالية / العدّاد</div>
+      <div class="stat-val" id="roundVal">#--</div>
+      <div style="font-size:12px;color:var(--muted);margin-top:4px" id="lastWinVal">آخر فائز: --</div>
+    </div>
+    <div class="stat-box">
+      <div style="font-size:12px;color:var(--muted)">ذاكرة البوت التراكمية</div>
+      <div class="stat-val" id="memVal">0 / 100</div>
+      <div class="bar-bg"><div class="bar-fill" id="memBar"></div></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">
+      <span>رادار الجحفلة وتغير رتم الطاولة (AI Radar)</span>
+      <span id="baitPct" style="font-weight:700;color:var(--gold)">--%</span>
+    </div>
+    <div class="radar-box" id="radarBox">
+      <div style="font-weight:800;font-size:15px" id="regimeName">بانتظار البيانات...</div>
+      <div style="font-size:12px;color:var(--muted);margin-top:4px" id="regimeDesc">--</div>
+      <div style="font-size:13px;margin-top:8px;font-weight:600" id="radarAdvice">--</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">
+      <span>الخانات الذكية المقترحة للجولة</span>
+      <span id="slotCountLabel" style="color:var(--gold)">--</span>
+    </div>
+    <div class="slots" id="smartSlots"></div>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><span>نسب الاحتمال وفجوات الغياب (100 جولة)</span></div>
+    <div class="fruits-grid" id="fruitsGrid"></div>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><span>سجل الجولات المحفوظة (حتى 100 جولة)</span><span id="updAt">--:--:--</span></div>
+    <div class="hist-strip" id="histStrip"></div>
+  </div>
+
+  <div class="logs" id="logsBox">Waiting for telemetry...</div>
+</div>
+
+<script>
+const DB_URL = "https://chatapi-1ca71-default-rtdb.europe-west1.firebasedatabase.app/fawakih_100r_lab.json";
+const META = {
+  Orange:     { ar: "برتقال", icon: "🍊", mult: "5x" },
+  Lemon:      { ar: "ليمون",  icon: "🍋", mult: "5x" },
+  Grapes:     { ar: "عنب",    icon: "🍇", mult: "5x" },
+  Apple:      { ar: "تفاح",   icon: "🍎", mult: "5x" },
+  Strawberry: { ar: "فراولة", icon: "🍓", mult: "10x" },
+  Mango:      { ar: "مانجو",  icon: "🥭", mult: "15x" },
+  Watermelon: { ar: "بطيخ",   icon: "🍉", mult: "25x" },
+  Cherry:     { ar: "كرز",    icon: "🍒", mult: "45x" }
+};
+
+async function refresh() {
+  try {
+    const res = await fetch(DB_URL + "?t=" + Date.now());
+    const d = await res.json();
+    if (!d) return;
+
+    const badge = document.getElementById("statusBadge");
+    const errBanner = document.getElementById("errBanner");
+    if (d.status === "ONLINE") {
+      badge.textContent = "متصل 24/7 (" + (d.ping_ms || 0) + "ms)";
+      badge.className = "badge";
+      errBanner.style.display = "none";
+    } else {
+      badge.textContent = d.error_code || "تنبيه";
+      badge.className = "badge err";
+      errBanner.style.display = "block";
+      errBanner.textContent = d.error_msg || "توقف السحب مؤقتاً";
+    }
+
+    const cur = d.current_round || {};
+    const lw = META[cur.last_winner] || { ar: cur.last_winner || "--", icon: "🎰" };
+    document.getElementById("roundVal").textContent = "#" + (cur.id || "--") + " (" + (cur.second ?? "--") + "s)";
+    document.getElementById("lastWinVal").textContent = "آخر فائز: " + lw.icon + " " + lw.ar;
+
+    const mem = d.memory_size || 0;
+    document.getElementById("memVal").textContent = mem + " / 100";
+    document.getElementById("memBar").style.width = Math.min(100, mem) + "%";
+    document.getElementById("updAt").textContent = d.updated_at || "--";
+
+    const radar = d.ai_radar || {};
+    const rBox = document.getElementById("radarBox");
+    rBox.className = "radar-box " + (radar.bait_status === "HIGH_TRAP" ? "trap" : radar.bait_status === "CAUTION" ? "caution" : "");
+    document.getElementById("baitPct").textContent = "مؤشر الفخ: " + (radar.bait_score ?? 20) + "%";
+    document.getElementById("regimeName").textContent = radar.regime_name || "رصد طبيعي";
+    document.getElementById("regimeDesc").textContent = radar.regime_desc || "";
+    document.getElementById("radarAdvice").textContent = radar.advice || "";
+
+    const pred = d.prediction || {};
+    const slots = pred.smart_slots || [];
+    document.getElementById("slotCountLabel").textContent = "العدد الأنسب: " + (pred.recommended_slot_count || slots.length) + " خانات";
+    document.getElementById("smartSlots").innerHTML = slots.map(k => {
+      const m = META[k] || { ar: k, icon: "✨", mult: "" };
+      return `<div class="slot-chip">${m.icon} ${m.ar} (${m.mult})</div>`;
+    }).join("");
+
+    const scores = pred.scores || {};
+    const gaps = pred.gaps || {};
+    document.getElementById("fruitsGrid").innerHTML = Object.keys(META).map(k => {
+      const m = META[k];
+      const active = slots.includes(k) ? "active" : "";
+      return `<div class="f-item ${active}">
+        <div style="font-size:20px">${m.icon}</div>
+        <div style="font-weight:700;font-size:13px">${m.ar} <span style="color:var(--gold)">${m.mult}</span></div>
+        <div style="font-size:12px;color:var(--green);font-weight:700">${scores[k] || 0}%</div>
+        <div style="font-size:11px;color:var(--muted)">غائب: ${gaps[k] ?? 0}</div>
+      </div>`;
+    }).join("");
+
+    const hist = (d.history || []).slice().reverse();
+    document.getElementById("histStrip").innerHTML = hist.map(h => {
+      const m = META[h.fruit] || { ar: h.fruit, icon: "•" };
+      return `<div class="h-pill">#${h.id} ${m.icon} ${m.ar}</div>`;
+    }).join("");
+
+    if (d.logs) {
+      document.getElementById("logsBox").innerHTML = d.logs.join("<br>");
+    }
+  } catch (e) {}
+}
+setInterval(refresh, 2000);
+refresh();
+</script>
+</body>
+</html>
